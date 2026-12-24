@@ -1,0 +1,68 @@
+---
+import { Image } from "astro:assets";
+import pending from "../assets/card-pending.png";
+import confirmed from "../assets/card-confirmed.png";
+import pendingEs from "../assets/card-pending-es.png";
+import confirmedEs from "../assets/card-confirmed-es.png";
+import { ui, type Lang } from "../i18n";
+
+interface Props { name: "confirm" | "staleness" | "instruction"; lang: Lang }
+const { name, lang } = Astro.props;
+const t = ui[lang];
+const cards = lang === "es" ? [pendingEs, confirmedEs] as const : [pending, confirmed] as const;
+
+// RV32I encodings of two real lines, split into their fields.
+const words = [
+  { asm: "addi sp, sp, -32", hex: "fe010113", fields: [["111111100000", "imm = −32", 1], ["00010", "rs1 = sp"], ["000", "funct3"], ["00010", "rd = sp"], ["0010011", "opcode"]] },
+  { asm: "sw ra, 28(sp)", hex: "00112e23", fields: [["0000000", t.immHigh, 1], ["00001", "rs2 = ra"], ["00010", "rs1 = sp"], ["010", "funct3"], ["11100", t.immLow, 1], ["0100011", "opcode"]] },
+] as const;
+---
+{name === "confirm" && (
+  <figure class="confirm">
+    <Image src={cards[0]} alt={t.pendingAlt} widths={[400, 700, 1024]} sizes="(max-width: 700px) 85vw, 420px" loading="eager" />
+    <Image src={cards[1]} alt={t.confirmedAlt} widths={[400, 700, 1024]} sizes="(max-width: 700px) 85vw, 420px" loading="eager" />
+    <figcaption>{t.confirmCaption}</figcaption>
+  </figure>
+)}
+
+{name === "staleness" && (
+  <figure class="staleness">
+    <label for="stale">{t.staleLabel} <output for="stale">3</output></label>
+    <input id="stale" type="range" min="0" max="8" value="3" />
+    <div class="bars" aria-hidden="true">
+      {Array.from({ length: 9 }, (_, s) => <i class={s === 3 ? "on" : ""} style={`height:${100 / (1 + s)}%`} />)}
+    </div>
+    <p class="rate" aria-live="polite">{t.staleRate} <b>0.0200</b></p>
+    <figcaption>{t.staleCaption}</figcaption>
+  </figure>
+)}
+
+{name === "instruction" && (
+  <figure class="instruction">
+    {words.map((w) => (
+      <div class="word">
+        <p><code>{w.asm}</code> <span>{t.becomes}</span> <code>{w.hex}</code></p>
+        <div class="bits" tabindex="0" role="group" aria-label={`${t.bitFields} ${w.asm}`}>
+          {w.fields.map(([bits, label, imm]) => (
+            <div class={imm ? "imm" : ""} style={`flex-grow:${bits.length}`}><code>{bits}</code><small>{label}</small></div>
+          ))}
+        </div>
+      </div>
+    ))}
+    <figcaption>{t.instructionCaption}</figcaption>
+  </figure>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>(".staleness").forEach((fig) => {
+    const input = fig.querySelector("input")!;
+    const update = () => {
+      const s = input.valueAsNumber;
+      fig.querySelector("output")!.textContent = String(s);
+      fig.querySelector("b")!.textContent = (0.08 / (1 + s)).toFixed(4);
+      fig.querySelectorAll(".bars i").forEach((bar, i) => bar.classList.toggle("on", i === s));
+    };
+    input.addEventListener("input", update);
+    update(); // browsers restore the slider position on reload
+  });
+</script>

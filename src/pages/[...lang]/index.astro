@@ -1,0 +1,34 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import Figure from "../../components/Figure.astro";
+import { langPaths, path, ui } from "../../i18n";
+
+export const getStaticPaths = () => langPaths;
+const { lang } = Astro.props;
+const t = ui[lang];
+const projects = (await getCollection("projects", (p) => p.id.startsWith(`${lang}/`))).sort((a, b) => a.data.order - b.data.order);
+const link = (id: string) => path(lang, `/projects/${id.split("/")[1]}`);
+---
+<Base lang={lang} title={`Santiago Martínez Varón, ${t.role}`} description={t.description}>
+  <section class="wrap intro">
+    <h1>{t.introTitle}</h1>
+    <p>{t.introText}</p>
+  </section>
+  <div id="projects">
+    {projects.map((p) => (
+      <section class={`band ${p.data.figure}-band`}>
+        <div class="wrap split">
+          <div>
+            <h2><a href={link(p.id)}>{p.data.title}</a></h2>
+            <p>{p.data.kind}</p>
+            <p class="lead">{p.data.headline}</p>
+            <p>{p.data.summary}</p>
+            <a class="button" href={link(p.id)}>{t.readAbout} {p.data.title}</a>
+          </div>
+          <Figure name={p.data.figure} lang={lang} />
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>

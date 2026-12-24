@@ -1,0 +1,55 @@
+---
+import "@fontsource-variable/archivo/standard.css";
+import "../styles.css";
+import { contact } from "../contact";
+import { langs, path, ui, type Lang } from "../i18n";
+
+interface Props { lang: Lang; title: string; description: string; to?: string }
+/** `to` is this page's address without the language prefix. */
+const { lang, title, description, to = "/" } = Astro.props;
+const t = ui[lang];
+const names = { en: "English", es: "Español" };
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.skip}</a>
+    <header class="wrap top">
+      <a href={path(lang)}>Santiago Martínez Varón</a>
+      <nav aria-label={t.mainNav}>
+        <a href={`${path(lang)}#projects`}>{t.projects}</a>
+        <a href="#contact">{t.contact}</a>
+      </nav>
+      <nav class="langs" aria-label={t.language}>
+        {[...langs].reverse().map((l) => (
+          <a href={path(l, to)} hreflang={l} lang={l} aria-label={names[l]} aria-current={l === lang ? "true" : undefined}>{l.toUpperCase()}</a>
+        ))}
+      </nav>
+    </header>
+    <main id="main"><slot /></main>
+    <footer id="contact">
+      <div class="wrap">
+        <div>
+          <h2>{t.contact}</h2>
+          <p>{t.contactText}</p>
+        </div>
+        <div class="buttons">
+          {contact.email && <a class="button" href={`mailto:${contact.email}`}>{t.email}</a>}
+          {contact.linkedin && <a class="button" href={contact.linkedin}>LinkedIn</a>}
+          <a class="button" href={contact.github}>GitHub</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

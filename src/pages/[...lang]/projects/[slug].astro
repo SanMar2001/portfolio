@@ -1,0 +1,45 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import Figure from "../../../components/Figure.astro";
+import { langPaths, path, ui } from "../../../i18n";
+
+export async function getStaticPaths() {
+  const all = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+  return langPaths.flatMap(({ params, props }) => {
+    const own = all.filter((p) => p.id.startsWith(`${props.lang}/`));
+    return own.map((project, i) => ({
+      params: { ...params, slug: project.id.split("/")[1] },
+      props: { ...props, project, next: own[(i + 1) % own.length]! },
+    }));
+  });
+}
+const { lang, project, next } = Astro.props;
+const { data } = project;
+const t = ui[lang];
+const { Content } = await render(project);
+const link = (id: string) => `/projects/${id.split("/")[1]}`;
+---
+<Base lang={lang} title={`${data.title} · Santiago Martínez Varón`} description={data.summary} to={link(project.id)}>
+  <section class={`band ${data.figure}-band`}>
+    <div class="wrap split">
+      <div>
+        <h1>{data.title}</h1>
+        <p class="lead">{data.headline}</p>
+      </div>
+      <Figure name={data.figure} lang={lang} />
+    </div>
+  </section>
+  <div class="wrap article">
+    <aside>
+      <dl>
+        <dt>{t.type}</dt><dd>{data.kind}</dd>
+        <dt>{t.builtWith}</dt><dd>{data.stack.join(", ")}</dd>
+        <dt>{t.code}</dt>
+        {data.repos.map((r) => <dd><a href={r.url}>{r.label}</a></dd>)}
+      </dl>
+    </aside>
+    <article><Content /></article>
+  </div>
+  <p class="wrap next">{t.next} <a href={path(lang, link(next.id))}>{next.data.title}</a></p>
+</Base>
