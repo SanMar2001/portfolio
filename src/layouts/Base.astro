@@ -4,9 +4,9 @@ import "../styles.css";
 import { contact } from "../contact";
 import { langs, path, ui, type Lang } from "../i18n";
 
-interface Props { lang: Lang; title: string; description: string; to?: string }
+interface Props { lang: Lang; title: string; description: string; to?: string; noindex?: boolean }
 /** `to` is this page's address without the language prefix. */
-const { lang, title, description, to = "/" } = Astro.props;
+const { lang, title, description, to = "/", noindex = false } = Astro.props;
 const t = ui[lang];
 const names = { en: "English", es: "Español" };
 ---
@@ -20,6 +20,12 @@ const names = { en: "English", es: "Español" };
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    {noindex ? <meta name="robots" content="noindex" /> : (
+      <>
+        <link rel="canonical" href={new URL(path(lang, to), Astro.site)} />
+        {langs.map((l) => <link rel="alternate" hreflang={l} href={new URL(path(l, to), Astro.site)} />)}
+      </>
+    )}
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
